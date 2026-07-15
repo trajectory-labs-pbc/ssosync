@@ -53,6 +53,10 @@ type Config struct {
 	SyncSuspended bool
 	// User filter string
 	UserFilter string
+	// AccessAttributeMap optionally projects Google group membership onto custom
+	// user-schema attributes (JSON; see internal/google AccessAttributeMap). Empty
+	// disables the projection and keeps ssosync's Google scopes read-only.
+	AccessAttributeMap string `mapstructure:"access_attribute_map"`
 }
 
 const (

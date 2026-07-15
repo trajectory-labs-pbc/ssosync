@@ -51,11 +51,23 @@ const (
 // Google Workspace customer to operate against; pass "my_customer" (or the
 // DefaultCustomerID constant) to target the customer associated with the
 // service account's domain.
-func NewClient(ctx context.Context, adminEmail, customerID string, serviceAccountKey []byte) (Client, error) {
+func NewClient(ctx context.Context, adminEmail, customerID string, serviceAccountKey []byte, writeAccess bool) (Client, error) {
 	scopes := []string{
 		admin.AdminDirectoryGroupReadonlyScope,
 		admin.AdminDirectoryGroupMemberReadonlyScope,
 		admin.AdminDirectoryUserReadonlyScope,
+	}
+	if writeAccess {
+		// Access-attribute projection writes custom schema definitions and
+		// per-user custom attribute values. The read/write user scope supersedes
+		// the read-only one, so swap it and add the schema scope. These extra
+		// scopes must also be authorized on the SA's domain-wide-delegation grant.
+		scopes = []string{
+			admin.AdminDirectoryGroupReadonlyScope,
+			admin.AdminDirectoryGroupMemberReadonlyScope,
+			admin.AdminDirectoryUserScope,
+			admin.AdminDirectoryUserschemaScope,
+		}
 	}
 
 	var ts oauth2.TokenSource

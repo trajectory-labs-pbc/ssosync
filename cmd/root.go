@@ -181,6 +181,7 @@ func initConfig() {
 		"dry_run",
 		"precache_org_units",
 		"cache_metrics",
+		"access_attribute_map",
 	}
 
 	for _, e := range appEnvVars {
@@ -314,6 +315,7 @@ func configLambda() {
 	cfg.GoogleCredentials = getEnvSensitive("GOOGLE_CREDENTIALS", "")
 	cfg.SCIMEndpoint = getEnvSensitive("SCIM_ENDPOINT", "")
 	cfg.SCIMAccessToken = getEnvSensitive("SCIM_ACCESS_TOKEN", "")
+	cfg.AccessAttributeMap = getEnvSensitive("ACCESS_ATTRIBUTE_MAP", "")
 
 	// Handle environment variables for other settings
 	cfg.LogLevel = getEnvStr("LOG_LEVEL", config.DefaultLogLevel)

@@ -1145,6 +1145,14 @@ func (s *syncGSuite) getGroupUsersOperations(gGroupsUsers map[string][]*admin.Us
 	return add, delete, equals, nil
 }
 
+// AccessProjector is implemented by the concrete Google client to project group
+// membership into custom user-schema attributes. DoSync type asserts to it, so
+// the projection is inert unless a real Google client is in use (a mock Google
+// client in tests does not implement it and the projection is skipped).
+type AccessProjector interface {
+	ProjectAccessAttributes(m google.AccessAttributeMap, userFilter string) error
+}
+
 // DoSync will create a logger and run the sync with the paths
 // given to do the sync.
 func DoSync(ctx context.Context, cfg *config.Config) error {
@@ -1172,7 +1180,7 @@ func DoSync(ctx context.Context, cfg *config.Config) error {
 
 	httpClient := retryClient.StandardClient()
 
-	googleClient, err := google.NewClient(ctx, cfg.GoogleAdmin, cfg.CustomerID, creds)
+	googleClient, err := google.NewClient(ctx, cfg.GoogleAdmin, cfg.CustomerID, creds, cfg.AccessAttributeMap != "")
 	if err != nil {
 		log.WithField("error", err).Warn("Problem establising a connection to Google directory")
 		return err
@@ -1259,6 +1267,21 @@ func DoSync(ctx context.Context, cfg *config.Config) error {
 			if err != nil {
 				return err
 			}
+		}
+	}
+
+	if cfg.AccessAttributeMap != "" {
+		projector, ok := googleClient.(AccessProjector)
+		if !ok {
+			return errors.New("access attribute projection configured but google client does not support it")
+		}
+		mapping, err := google.ParseAccessAttributeMap(cfg.AccessAttributeMap)
+		if err != nil {
+			return err
+		}
+		log.WithField("schema", mapping.SchemaName).Info("projecting group membership into custom user attributes")
+		if err := projector.ProjectAccessAttributes(mapping, cfg.UserFilter); err != nil {
+			return err
 		}
 	}
 
